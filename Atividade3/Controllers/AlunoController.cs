@@ -1,4 +1,5 @@
 ﻿using Atividade3.Models;
+using Atividade4.Services;
 using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Mvc;
 
@@ -8,18 +9,24 @@ namespace Atividade4.Controllers
     [ApiController]
     public class AlunoController : ControllerBase
     {
-        private static List<Aluno> alunos = new List<Aluno>();
+        private readonly IAlunoService _alunoService;
+
+        public AlunoController(IAlunoService alunoService)
+        {
+            _alunoService = alunoService;
+        }
 
         [HttpGet("BuscarAlunos")]
-        public async Task<ActionResult<List<Aluno>>> GetAlunos()
+        public ActionResult<List<Aluno>> BuscarAlunos()
         {
-            return Ok(alunos);
+            var pessoas = _alunoService.BuscarAlunos();
+            return Ok(pessoas);
         }
 
         [HttpGet("BuscarAluno/{ra}")]
-        public async Task<ActionResult<Aluno>> GetAlunoByRA(string ra)
+        public ActionResult<Aluno> BuscarAlunosPorRa(string ra)
         {
-            var aluno = alunos.FirstOrDefault(a => a.RA == ra);
+            var aluno = _alunoService.BuscarAlunoPorRa(ra);
             if (aluno == null)
             {
                 return NotFound($"Aluno com RA {ra} não encontrado.");
@@ -28,7 +35,7 @@ namespace Atividade4.Controllers
         }
 
         [HttpPost("AdicionarAluno")]
-        public async Task<ActionResult> AddAluno([FromBody] Aluno novoAluno)
+        public async Task<ActionResult> AdicionarAluno([FromBody] Aluno novoAluno)
         {
             if(!ModelState.IsValid)
             {
@@ -39,12 +46,7 @@ namespace Atividade4.Controllers
                 return BadRequest("Dados do aluno não podem ser nulos.");
             }
             
-            if(alunos.Any(a => a.RA == novoAluno.RA))
-            {
-                return Conflict($"Aluno com RA {novoAluno.RA} já existe.");
-            }
-
-            alunos.Add(novoAluno);
+            _alunoService.AdicionarAluno(novoAluno);
             return Ok($"O aluno com RA {novoAluno.RA} foi adicionado com sucesso.");
         }
 
@@ -55,17 +57,13 @@ namespace Atividade4.Controllers
             {
                 return BadRequest(ModelState);
             }
-            var aluno = alunos.FirstOrDefault(a => a.RA == ra);
-            if (aluno is null || aluno.RA != ra)
+            
+            if (editarAluno is null || editarAluno.RA != ra)
             {
                 return BadRequest("Dados do aluno não podem ser nulos.");
             }
-            aluno.RA = editarAluno.RA;
-            aluno.Nome = editarAluno.Nome;
-            aluno.CPF = editarAluno.CPF;
-            aluno.Email = editarAluno.Email;
-            aluno.Ativo = editarAluno.Ativo;
-
+            
+            _alunoService.EditarAluno(ra, editarAluno);
             return Ok($"Aluno com {ra} editado!");
         }
 
@@ -76,13 +74,12 @@ namespace Atividade4.Controllers
             {
                 return BadRequest(ModelState);
             }
-            var aluno = alunos.FirstOrDefault(a => a.RA == ra);
-            if (aluno is null || aluno.RA != ra)
+            
+            if (ra is null)
             {
                 return BadRequest("Dados do aluno não podem ser nulos.");
             }
-
-            alunos.Remove(aluno);
+            _alunoService.RemoverAluno(ra);
             return NoContent();
         }
     }
