@@ -43,7 +43,7 @@ namespace Atividade4.Services
             if(ra != alunoAtualizado.RA)
                 throw new Exception("O RA do aluno atualizado deve ser igual ao RA fornecido.");
 
-            if (alunoExistente is null)
+            if (ra is null || alunoExistente is null)
                 throw new Exception($"Aluno com RA {ra} não encontrado.");
 
             return _alunoRepository.AtualizarAluno(alunoAtualizado);

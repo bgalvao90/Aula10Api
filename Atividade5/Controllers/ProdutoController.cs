@@ -1,4 +1,5 @@
 ﻿using Atividade5.Models;
+using Atividade5.Services;
 using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Mvc;
 
@@ -8,18 +9,24 @@ namespace Atividade5.Controllers
     [ApiController]
     public class ProdutoController : ControllerBase
     {
-        private static List<Produto> produtos = new List<Produto>();
+        private readonly IProdutoService _produtoService;
+
+        public ProdutoController(IProdutoService produtoService)
+        {
+            _produtoService = produtoService;
+        }
 
         [HttpGet("ObterProdutos")]
-        public async Task<ActionResult<List<Produto>>> ObterProdutos()
+        public ActionResult<List<Produto>> ObterProdutos()
         {
+            var produtos = _produtoService.BuscarProdutos();
             return Ok(produtos);
         }
 
         [HttpGet("ObterProduto/{id}")]
-        public async Task<ActionResult<Produto>> ObterProduto(int id)
+        public ActionResult<Produto> ObterProduto(int id)
         {
-            var produto = produtos.FirstOrDefault(p => p.Id == id);
+            var produto = _produtoService.BuscarProdutoPorId(id);
             if (produto == null)
             {
                 return NotFound(new { message = "Produto não encontrado." });
@@ -28,44 +35,40 @@ namespace Atividade5.Controllers
         }
 
         [HttpPost("AdicionarProduto")]
-        public async Task<ActionResult> AdicionarProduto([FromBody] Produto novoProduto)
+        public ActionResult AdicionarProduto([FromBody] Produto novoProduto)
         {
             if (!ModelState.IsValid)
             {
                 return BadRequest(ModelState);
             }
-            produtos.Add(novoProduto);
+            _produtoService.AdicionarProduto(novoProduto);
             return Ok(new { message = "Produto adicionado com sucesso!" });
         }
 
         [HttpPut("AtualizarProduto/{id}")]
-        public async Task<ActionResult> AtualizarProduto(int id, [FromBody] Produto produtoAtualizado)
+        public ActionResult AtualizarProduto(int id, [FromBody] Produto produtoAtualizado)
         {
             if (!ModelState.IsValid)
             {
                 return BadRequest(ModelState);
             }
-            var produto = produtos.FirstOrDefault(p => p.Id == id);
+            var produto = _produtoService.AtualizarProduto(id, produtoAtualizado);
             if (produto == null)
             {
                 return NotFound(new { message = "Produto não encontrado." });
             }
-            produto.Descricao = produtoAtualizado.Descricao;
-            produto.Preco = produtoAtualizado.Preco;
-            produto.Estoque = produtoAtualizado.Estoque;
-            produto.CodigoProduto = produtoAtualizado.CodigoProduto;
+           
             return Ok(new { message = "Produto atualizado com sucesso!" });
         }
 
         [HttpDelete("RemoverProduto/{id}")]
-        public async Task<ActionResult> RemoverProduto(int id)
+        public ActionResult RemoverProduto(int id)
         {
-            var produto = produtos.FirstOrDefault(p => p.Id == id);
+            var produto = _produtoService.DeletarProduto(id);
             if (produto == null)
             {
                 return NotFound(new { message = "Produto não encontrado." });
             }
-            produtos.Remove(produto);
             return Ok(new { message = "Produto removido com sucesso!" });
         }
     }
